@@ -33,3 +33,22 @@ Estimado ~$10-25/mes en dev con uso ligero. Ver `docs/costs.md`.
 
 ## Decisiones de arquitectura
 Ver `docs/adr/`.
+
+## Challenges & Lessons Learned
+
+### 1. Handling Provider Version Breaking Changes
+A recurring challenge during the development of this project was dealing with syntax and structural differences across different versions of Terraform providers. 
+
+An early example occurred while configuring the Storage module (`infra/modules/storage/main.tf`). Based on outdated documentation and older online tutorials, I initially wrote:
+
+```hcl
+resource "azurerm_storage_container" "assets" {
+  name                  = "assets"
+  storage_account_name  = azurerm_storage_account.this.name
+  container_access_type = "private"
+}
+
+However, in the AzureRM provider version 3.100+ (and notably in the 4.x releases), the storage_account_name attribute was deprecated and replaced by storage_account_id.
+
+#### Resolution & Takeaway:
+While a simple fix once the root cause was identified, this mistake highlighted a crucial lesson: never blindly trust older tutorials. I learned to always validate resource schemas against the exact provider version documented in the official Terraform Registry. Going forward, I pinned the provider version in required_providers and enforced strict validation through terraform validate in the CI pipeline to catch these issues early.
